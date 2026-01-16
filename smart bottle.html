@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Smart Water Bottle Prototype</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css" />
+  <style>
+    body {
+      background-color: #0d1b2a;
+      color: #e0e1dd;
+      transition: background 0.5s ease;
+    }
+
+    #output {
+      background: #1b263b;
+      padding: 1rem;
+      border-radius: 8px;
+      min-height: 150px;
+      white-space: pre-wrap;
+      font-family: monospace;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      animation: fadeIn 1s ease;
+    }
+
+    #controls {
+      animation: fadeIn 1s ease;
+    }
+
+    button {
+      transition: all 0.3s ease-in-out;
+      box-shadow: 0 0 0 transparent;
+    }
+
+    button:hover {
+      background: #00aaff;
+      color: white;
+      box-shadow: 0 0 10px #00aaff, 0 0 20px #00ffff;
+      transform: scale(1.05);
+    }
+
+    .voice-button {
+      background-color: #1e90ff;
+      color: white;
+      padding: 0.6rem 1.2rem;
+      font-size: 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 10px #00f0ff, 0 0 20px #00ffff;
+      margin-top: 1rem;
+      animation: pulseVoice 2s infinite;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulseTemp {
+      0% { color: #00ffff; }
+      50% { color: #ff0055; }
+      100% { color: #00ffff; }
+    }
+
+    @keyframes pulseVoice {
+      0% { box-shadow: 0 0 5px #00ffff; }
+      50% { box-shadow: 0 0 20px #00ffff; }
+      100% { box-shadow: 0 0 5px #00ffff; }
+    }
+
+    .temp-line {
+      animation: pulseTemp 1s infinite;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <nav class="container-fluid">
+    <ul><li><strong>Smart Bottle</strong></li></ul>
+    <ul>
+      <li><a href="#">Home</a></li>
+      <li><a href="#">Prototype</a></li>
+      <li><a href="#" role="button">Try Now</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="grid">
+      <section>
+        <hgroup>
+          <h2>✨ HYDRA VOICE: AI Smart Bottle Simulation</h2>
+          <h3>With Voice Feedback & Recognition</h3>
+        </hgroup>
+        <p>Use your voice to control the smart bottle!</p>
+
+        <form id="nameForm">
+          <label for="name">Enter Your Name:</label>
+          <input type="text" id="name" placeholder="e.g. Alice" required />
+          <button type="submit">Start</button>
+        </form>
+
+        <div id="controls" style="display:none; margin-top: 1rem;">
+          <button onclick="simulate('open')">Open</button>
+          <button onclick="simulate('close')">Close</button>
+          <button onclick="simulate('heat')">Heat</button>
+          <button onclick="simulate('cool')">Cool</button>
+          <button onclick="simulate('status')">Status</button>
+          <button class="voice-button" onclick="startVoiceControl()">🎤 Start Voice Control</button>
+        </div>
+
+        <h3>Output Console</h3>
+        <div id="output">Please enter your name to begin...</div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    let bottleOpen = false;
+    let temperature = 25;
+    let user = "";
+    const profiles = {
+      Alice: 40,
+      Bob: 15
+    };
+
+    function speak(message) {
+      const utterance = new SpeechSynthesisUtterance(message);
+      utterance.lang = 'en-US';
+      speechSynthesis.speak(utterance);
+    }
+
+    function logOutput(message, highlight = false) {
+      const output = document.getElementById("output");
+      const span = document.createElement("div");
+      span.textContent = message;
+      if (highlight) span.className = "temp-line";
+      output.appendChild(span);
+      output.scrollTop = output.scrollHeight;
+    }
+
+    document.getElementById("nameForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      user = document.getElementById("name").value.trim();
+      if (!(user in profiles)) {
+        profiles[user] = 30;
+      }
+      logOutput(`👋 Hello, ${user}!`);
+      speak(`Hello, ${user}. Ready to use your smart bottle.`);
+      document.getElementById("controls").style.display = "block";
+    });
+
+    function simulate(action) {
+      if (!user) {
+        logOutput("⚠️ Please enter your name first.");
+        speak("Please enter your name first.");
+        return;
+      }
+
+      if (action === "open") {
+        if (!bottleOpen) {
+          bottleOpen = true;
+          logOutput("🟢 Bottle cap is opening...");
+          speak("The bottle is now open.");
+        } else {
+          logOutput("⚠️ Bottle is already open.");
+          speak("The bottle is already open.");
+        }
+      } else if (action === "close") {
+        if (bottleOpen) {
+          bottleOpen = false;
+          logOutput("🔴 Bottle cap is closing...");
+          speak("The bottle is now closed.");
+        } else {
+          logOutput("⚠️ Bottle is already closed.");
+          speak("The bottle is already closed.");
+        }
+      } else if (action === "heat") {
+        let target = profiles[user];
+        logOutput(`🔥 Heating water to ${target}°C...`);
+        speak(`Heating water to ${target} degrees Celsius.`);
+        simulateTempChange(target);
+      } else if (action === "cool") {
+        let target = profiles[user];
+        logOutput(`❄️ Cooling water to ${target}°C...`);
+        speak(`Cooling water to ${target} degrees Celsius.`);
+        simulateTempChange(target);
+      } else if (action === "status") {
+        const statusMsg = `📦 Bottle is ${bottleOpen ? "open" : "closed"}, temperature: ${temperature}°C`;
+        logOutput(statusMsg);
+        speak(`The bottle is ${bottleOpen ? "open" : "closed"}, and the temperature is ${temperature} degrees.`);
+      }
+    }
+
+    function simulateTempChange(target) {
+      const step = temperature < target ? 1 : -1;
+      const interval = setInterval(() => {
+        if (temperature === target) {
+          clearInterval(interval);
+          logOutput("✅ Temperature reached.");
+          speak("Target temperature reached.");
+        } else {
+          temperature += step;
+          logOutput(`🌡️ Temperature: ${temperature}°C`, true);
+        }
+      }, 200);
+    }
+
+    function startVoiceControl() {
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Speech Recognition not supported in this browser.");
+        return;
+      }
+      const recognition = new webkitSpeechRecognition();
+      recognition.continuous = false;
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.start();
+      speak("Listening for your command.");
+
+      recognition.onresult = function(event) {
+        const transcript = event.results[0][0].transcript.toLowerCase();
+        logOutput(`🎙️ Heard: ${transcript}`);
+        if (transcript.includes("open")) simulate('open');
+        else if (transcript.includes("close")) simulate('close');
+        else if (transcript.includes("heat")) simulate('heat');
+        else if (transcript.includes("cool")) simulate('cool');
+        else if (transcript.includes("status")) simulate('status');
+        else {
+          logOutput("❓ Command not recognized.");
+          speak("Command not recognized. Try again.");
+        }
+      };
+
+      recognition.onerror = function(event) {
+        logOutput(`⚠️ Voice Error: ${event.error}`);
+        speak("Voice error. Please try again.");
+      };
+    }
+  </script>
+
+</body>
+</html>
